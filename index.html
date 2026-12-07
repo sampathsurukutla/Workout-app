@@ -3,27 +3,93 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>20-Min Motivational Workout Timer</title>
+    <title>20-Minute Motivational Workout Timer</title>
     <style>
         :root {
-            --bg: #0b0f19;
-            --surface: #131a2a;
-            --surface-2: #1c253b;
+            --bg: #0f172a;
+            --surface: #1e293b;
             --text: #f8fafc;
             --accent: #6366f1;
-            --accent-soft: rgba(99, 102, 241, 0.16);
-            --success: #10b981;
+            --secondary: #64748b;
+            --success: #22c55e;
+            --text-soft: #94a3b8;
         }
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-        body { background-color: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
-        .app { width: 100%; max-width: 400px; text-align: center; }
-        .timer-display { font-size: 4rem; font-weight: 700; margin: 20px 0; color: var(--accent); }
-        .exercise-name { font-size: 1.5rem; font-weight: 600; margin-bottom: 10px; min-height: 48px; display: flex; align-items: center; justify-content: center; }
-        .motivational-text { font-size: 1.1rem; color: var(--success); height: 24px; margin-bottom: 20px; font-style: italic; }
-        .controls { display: flex; gap: 10px; justify-content: center; }
-        button { background-color: var(--accent); color: var(--text); border: none; padding: 15px 30px; font-size: 1.1rem; font-weight: 600; border-radius: 50px; cursor: pointer; transition: opacity 0.2s; }
-        button:disabled { opacity: 0.5; cursor: default; }
-        .secondary-btn { background-color: var(--surface-2); }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .app {
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+        }
+
+        .timer-display {
+            font-size: 4rem;
+            font-weight: 700;
+            margin: 20px 0;
+            color: var(--accent);
+        }
+
+        .exercise-name {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+            min-height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .motivational-text {
+            font-size: 1.1rem;
+            color: var(--success);
+            height: 24px;
+            margin-bottom: 20px;
+            font-style: italic;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        button {
+            background-color: var(--accent);
+            color: var(--text);
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: default;
+        }
+
+        .secondary-btn {
+            background-color: var(--surface);
+        }
     </style>
 </head>
 <body>
@@ -40,14 +106,14 @@
 
 <script>
     const exercises = [
-        { name: "Bodyweight Squats", duration: 45, motivation: "Feel the burn, stay strong!" },
-        { name: "Rest", duration: 15, motivation: "Catch your breath!" },
-        { name: "Push-ups", duration: 45, motivation: "Push through it, you can do it!" },
-        { name: "Rest", duration: 15, motivation: "Hydrate and get ready!" },
-        { name: "Sit-ups", duration: 45, motivation: "Core of steel, keep going!" },
-        { name: "Rest", duration: 15, motivation: "Almost there!" },
-        { name: "Jumping Jacks", duration: 45, motivation: "Maximum energy, finish strong!" },
-        { name: "Rest", duration: 15, motivation: "Great job, prepare for the next round!" }
+        { name: "Bodyweight Squats", duration: 45, mot: "Feel the burn, stay strong!" },
+        { name: "Rest", duration: 15, mot: "Catch your breath!" },
+        { name: "Push-ups", duration: 45, mot: "Push through the limit!" },
+        { name: "Rest", duration: 15, mot: "Catch your breath!" },
+        { name: "Sit-ups", duration: 45, mot: "Core of steel!" },
+        { name: "Rest", duration: 15, mot: "Catch your breath!" },
+        { name: "Jumping Jacks", duration: 45, mot: "Keep moving, stay energized!" },
+        { name: "Rest", duration: 15, mot: "Catch your breath!" }
     ];
 
     let currentStep = 0;
@@ -88,48 +154,49 @@
 
     function startNextStep() {
         currentStep++;
-        if (currentStep < exercises.length * 4) { // 4 rounds
+        if (currentStep < exercises.length * 4) { // 4 sets
             const exerciseIndex = currentStep % exercises.length;
             const currentExercise = exercises[exerciseIndex];
             timeLeft = currentExercise.duration;
             exerciseDisplay.textContent = currentExercise.name;
-            motivationDisplay.textContent = currentExercise.motivation;
-            speak(`Next up, ${currentExercise.name}. ${currentExercise.motivation}`);
+            motivationDisplay.textContent = currentExercise.mot;
             updateDisplay();
+            speak(`Starting ${currentExercise.name}. ${currentExercise.mot}`);
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateDisplay();
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    startNextStep();
+                }
+            }, 1000);
         } else {
-            clearInterval(timerInterval);
-            isRunning = false;
             exerciseDisplay.textContent = "Workout Complete!";
-            motivationDisplay.textContent = "Phenomenal job!";
-            timerDisplay.textContent = "00:00";
-            speak("Workout complete! Phenomenal job today.");
-            startBtn.textContent = "Start Workout";
+            motivationDisplay.textContent = "Great job!";
+            speak("Workout complete. Fantastic effort!");
+            isRunning = false;
             startBtn.disabled = false;
+            startBtn.textContent = "Start Workout";
         }
     }
 
     startBtn.addEventListener('click', () => {
         if (!isRunning) {
             isRunning = true;
-            startBtn.textContent = "Pause";
-            const currentExercise = exercises[currentStep % exercises.length];
+            startBtn.disabled = true;
+            const currentExercise = exercises[0];
             exerciseDisplay.textContent = currentExercise.name;
-            motivationDisplay.textContent = currentExercise.motivation;
-            speak(`Starting ${currentExercise.name}. ${currentExercise.motivation}`);
-            
+            motivationDisplay.textContent = currentExercise.mot;
+            updateDisplay();
+            speak(`Starting ${currentExercise.name}. ${currentExercise.mot}`);
             timerInterval = setInterval(() => {
-                if (timeLeft > 0) {
-                    timeLeft--;
-                    updateDisplay();
-                } else {
+                timeLeft--;
+                updateDisplay();
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
                     startNextStep();
                 }
             }, 1000);
-        } else {
-            clearInterval(timerInterval);
-            isRunning = false;
-            startBtn.textContent = "Resume Workout";
-            speak("Timer paused.");
         }
     });
 
@@ -137,21 +204,15 @@
         clearInterval(timerInterval);
         isRunning = false;
         currentStep = 0;
+        timeLeft = exercises[0].duration;
         exerciseDisplay.textContent = "Ready to Start";
         motivationDisplay.textContent = "";
         timerDisplay.textContent = "20:00";
-        startBtn.textContent = "Start Workout";
         startBtn.disabled = false;
-        speak("Workout reset.");
+        startBtn.textContent = "Start Workout";
+        window.speechSynthesis.cancel();
     });
-
-    if ('speechSynthesis' in window) {
-        window.speechSynthesis.onvoiceschanged = () => {
-            window.speechSynthesis.getVoices();
-        };
-    }
 </script>
 
 </body>
 </html>
-
