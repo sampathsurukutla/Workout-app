@@ -1,679 +1,157 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>20-Min Voice Workout Timer</title>
-  <style>
-    :root {
-      --bg: #0b0f19;
-      --surface: #131a2a;
-      --surface-2: #1c253b;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --border: rgba(255, 255, 255, 0.08);
-      --accent: #6366f1;
-      --accent-soft: rgba(99, 102, 241, 0.16);
-      --accent-glow: rgba(99, 102, 241, 0.35);
-    }
-
-    body[data-phase="work"] {
-      --accent: #10b981;
-      --accent-soft: rgba(16, 185, 129, 0.16);
-      --accent-glow: rgba(16, 185, 129, 0.35);
-    }
-
-    body[data-phase="repBreak"] {
-      --accent: #f59e0b;
-      --accent-soft: rgba(245, 158, 11, 0.16);
-      --accent-glow: rgba(245, 158, 11, 0.35);
-    }
-
-    body[data-phase="setBreak"] {
-      --accent: #0ea5e9;
-      --accent-soft: rgba(14, 165, 233, 0.16);
-      --accent-glow: rgba(14, 165, 233, 0.35);
-    }
-
-    body[data-phase="done"] {
-      --accent: #8b5cf6;
-      --accent-soft: rgba(139, 92, 246, 0.18);
-      --accent-glow: rgba(139, 92, 246, 0.35);
-    }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    html, body {
-      margin: 0;
-      padding: 0;
-      min-height: 100%;
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
-      transition: background-color 0.3s ease;
-    }
-
-    .app {
-      max-width: 480px;
-      min-height: 100dvh;
-      margin: 0 auto;
-      padding: 16px 18px 24px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 16px;
-    }
-
-    /* Header */
-    .header {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .top-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .brand {
-      font-size: 0.95rem;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-      color: var(--text);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--accent);
-      box-shadow: 0 0 12px var(--accent-glow);
-      transition: background 0.3s ease, box-shadow 0.3s ease;
-    }
-
-    .wake-badge {
-      font-size: 0.72rem;
-      color: var(--muted);
-      background: var(--surface);
-      border: 1px solid var(--border);
-      padding: 4px 10px;
-      border-radius: 999px;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .wake-badge.active {
-      color: #10b981;
-      border-color: rgba(16, 185, 129, 0.3);
-    }
-
-    .stats-row {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
-
-    .stat-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 10px 12px;
-      text-align: center;
-    }
-
-    .stat-label {
-      font-size: 0.7rem;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--muted);
-      margin-bottom: 3px;
-    }
-
-    .stat-value {
-      font-size: 1.05rem;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .overall-track {
-      width: 100%;
-      height: 6px;
-      background: var(--surface-2);
-      border-radius: 999px;
-      overflow: hidden;
-    }
-
-    .overall-fill {
-      height: 100%;
-      width: 0%;
-      background: var(--accent);
-      border-radius: 999px;
-      transition: width 0.25s linear, background 0.3s ease;
-    }
-
-    /* Center Dial */
-    .dial-section {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      padding: 8px 0;
-    }
-
-    .phase-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 7px 16px;
-      border-radius: 999px;
-      background: var(--accent-soft);
-      color: var(--accent);
-      font-weight: 700;
-      font-size: 0.92rem;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      transition: background 0.3s ease, color 0.3s ease;
-    }
-
-    .ring-wrap {
-      position: relative;
-      width: min(72vw, 270px);
-      height: min(72vw, 270px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .ring-svg {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      transform: rotate(-90deg);
-    }
-
-    .ring-bg {
-      fill: none;
-      stroke: var(--surface-2);
-      stroke-width: 12;
-    }
-
-    .ring-progress {
-      fill: none;
-      stroke: var(--accent);
-      stroke-width: 12;
-      stroke-linecap: round;
-      transition: stroke 0.3s ease;
-    }
-
-    .ring-center {
-      position: relative;
-      z-index: 1;
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .main-seconds {
-      font-size: clamp(4rem, 16vw, 5.2rem);
-      font-weight: 800;
-      line-height: 1;
-      letter-spacing: -0.04em;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .sub-target {
-      font-size: 0.85rem;
-      color: var(--muted);
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .next-cue {
-      font-size: 0.88rem;
-      color: var(--muted);
-      text-align: center;
-      min-height: 22px;
-    }
-
-    /* Controls */
-    .controls {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .primary-row {
-      display: grid;
-      grid-template-columns: 1fr auto auto;
-      gap: 10px;
-    }
-
-    button {
-      font-family: inherit;
-      cursor: pointer;
-      border: none;
-      outline: none;
-      transition: transform 0.1s ease, opacity 0.2s ease, background 0.2s ease;
-    }
-
-    button:active {
-      transform: scale(0.97);
-    }
-
-    .btn-primary {
-      background: var(--accent);
-      color: #ffffff;
-      font-size: 1.05rem;
-      font-weight: 700;
-      padding: 16px 20px;
-      border-radius: 16px;
-      box-shadow: 0 8px 24px var(--accent-glow);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-    }
-
-    .btn-icon {
-      background: var(--surface);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 0 18px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      min-height: 54px;
-    }
-
-    .btn-icon:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-      transform: none;
-    }
-
-    .settings-row {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
-
-    .chip-btn {
-      background: var(--surface);
-      color: var(--muted);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 8px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-    }
-
-    .chip-btn span.val {
-      color: var(--text);
-      font-size: 0.82rem;
-      font-weight: 700;
-    }
-
-    .chip-btn.active {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>20-Min Motivational Workout Timer</title>
+    <style>
+        :root {
+            --bg: #0b0f19;
+            --surface: #131a2a;
+            --surface-2: #1c253b;
+            --text: #f8fafc;
+            --accent: #6366f1;
+            --accent-soft: rgba(99, 102, 241, 0.16);
+            --success: #10b981;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+        body { background-color: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+        .app { width: 100%; max-width: 400px; text-align: center; }
+        .timer-display { font-size: 4rem; font-weight: 700; margin: 20px 0; color: var(--accent); }
+        .exercise-name { font-size: 1.5rem; font-weight: 600; margin-bottom: 10px; min-height: 48px; display: flex; align-items: center; justify-content: center; }
+        .motivational-text { font-size: 1.1rem; color: var(--success); height: 24px; margin-bottom: 20px; font-style: italic; }
+        .controls { display: flex; gap: 10px; justify-content: center; }
+        button { background-color: var(--accent); color: var(--text); border: none; padding: 15px 30px; font-size: 1.1rem; font-weight: 600; border-radius: 50px; cursor: pointer; transition: opacity 0.2s; }
+        button:disabled { opacity: 0.5; cursor: default; }
+        .secondary-btn { background-color: var(--surface-2); }
+    </style>
 </head>
-<body data-phase="idle">
-  <main class="app">
-    <header class="header">
-      <div class="top-bar">
-        <div class="brand">
-          <span class="dot"></span>
-          <span>20-Min Workout Timer</span>
-        </div>
-        <div class="wake-badge" id="wakeBadge">Screen: Auto</div>
-      </div>
+<body>
 
-      <div class="stats-row">
-        <div class="stat-card">
-          <div class="stat-label">Set</div>
-          <div class="stat-value" id="setDisplay">1 / 4</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Exercise</div>
-          <div class="stat-value" id="repDisplay">1 / 4</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Remaining</div>
-          <div class="stat-value" id="totalRemaining">20:00</div>
-        </div>
-      </div>
+<div class="app">
+    <div class="exercise-name" id="exerciseDisplay">Ready to Start</div>
+    <div class="motivational-text" id="motivationDisplay"></div>
+    <div class="timer-display" id="timerDisplay">20:00</div>
+    <div class="controls">
+        <button id="startBtn">Start Workout</button>
+        <button id="resetBtn" class="secondary-btn">Reset</button>
+    </div>
+</div>
 
-      <div class="overall-track" aria-label="Overall workout progress">
-        <div class="overall-fill" id="overallFill"></div>
-      </div>
-    </header>
+<script>
+    const exercises = [
+        { name: "Bodyweight Squats", duration: 45, motivation: "Feel the burn, stay strong!" },
+        { name: "Rest", duration: 15, motivation: "Catch your breath!" },
+        { name: "Push-ups", duration: 45, motivation: "Push through it, you can do it!" },
+        { name: "Rest", duration: 15, motivation: "Hydrate and get ready!" },
+        { name: "Sit-ups", duration: 45, motivation: "Core of steel, keep going!" },
+        { name: "Rest", duration: 15, motivation: "Almost there!" },
+        { name: "Jumping Jacks", duration: 45, motivation: "Maximum energy, finish strong!" },
+        { name: "Rest", duration: 15, motivation: "Great job, prepare for the next round!" }
+    ];
 
-    <section class="dial-section">
-      <div class="phase-pill" id="phasePill">Ready to Start</div>
+    let currentStep = 0;
+    let timeLeft = exercises[0].duration;
+    let timerInterval = null;
+    let isRunning = false;
 
-      <div class="ring-wrap">
-        <svg class="ring-svg" viewBox="0 0 220 220" aria-hidden="true">
-          <circle class="ring-bg" cx="110" cy="110" r="96"></circle>
-          <circle class="ring-progress" id="ringProgress" cx="110" cy="110" r="96"></circle>
-        </svg>
-        <div class="ring-center">
-          <div class="main-seconds" id="mainSeconds">1</div>
-          <div class="sub-target" id="subTarget">of 45s • Count Up</div>
-        </div>
-      </div>
+    const exerciseDisplay = document.getElementById('exerciseDisplay');
+    const motivationDisplay = document.getElementById('motivationDisplay');
+    const timerDisplay = document.getElementById('timerDisplay');
+    const startBtn = document.getElementById('startBtn');
+    const resetBtn = document.getElementById('resetBtn');
 
-      <div class="next-cue" id="nextCue">4 sets × 4 reps (45s work / 15s break) + 1m set break</div>
-    </section>
-
-    <footer class="controls">
-      <div class="primary-row">
-        <button type="button" class="btn-primary" id="startPauseBtn">Start Workout</button>
-        <button type="button" class="btn-icon" id="skipBtn" disabled title="Skip to next phase">Skip</button>
-        <button type="button" class="btn-icon" id="resetBtn" disabled title="Reset timer">Reset</button>
-      </div>
-
-      <div class="settings-row">
-        <button type="button" class="chip-btn active" id="voiceModeBtn">
-          <span>Voice</span>
-          <span class="val" id="voiceModeVal">Every Sec</span>
-        </button>
-        <button type="button" class="chip-btn active" id="countDirBtn">
-          <span>Counter</span>
-          <span class="val" id="countDirVal">1 → 45</span>
-        </button>
-        <button type="button" class="chip-btn active" id="chimeBtn">
-          <span>Chimes</span>
-          <span class="val" id="chimeVal">On</span>
-        </button>
-      </div>
-    </footer>
-  </main>
-
-  <script>
-    (function () {
-      const SETS = 4;
-      const REPS = 4;
-      const WORK_SEC = 45;
-      const REP_BREAK_SEC = 15;
-      const SET_BREAK_SEC = 60;
-
-      function buildSchedule() {
-        const steps = [];
-        for (let s = 1; s <= SETS; s++) {
-          for (let r = 1; r <= REPS; r++) {
-            steps.push({
-              type: 'work',
-              label: 'Work',
-              duration: WORK_SEC,
-              set: s,
-              rep: r,
-              announce: `Set ${s}, exercise ${r}. Go.`
-            });
-            steps.push({
-              type: 'repBreak',
-              label: 'Break (15s)',
-              duration: REP_BREAK_SEC,
-              set: s,
-              rep: r,
-              announce: r < REPS
-                ? `Break, 15 seconds. Next: exercise ${r + 1}.`
-                : `Break, 15 seconds.`
-            });
-          }
-          steps.push({
-            type: 'setBreak',
-            label: s < SETS ? 'Set Break (1m)' : 'Cool Down (1m)',
-            duration: SET_BREAK_SEC,
-            set: s,
-            rep: REPS,
-            announce: s < SETS
-              ? `Set ${s} complete. 1 minute break.`
-              : `Set ${s} complete. Final 1 minute cool down.`
-          });
+    function speak(text) {
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.rate = 1.0;
+            const voices = window.speechSynthesis.getVoices();
+            const indianVoice = voices.find(voice => voice.lang.includes('en-IN'));
+            if (indianVoice) utterance.voice = indianVoice;
+            window.speechSynthesis.speak(utterance);
         }
-        return steps;
-      }
+    }
 
-      const SCHEDULE = buildSchedule();
-      const TOTAL_WORKOUT_SEC = SCHEDULE.reduce((sum, step) => sum + step.duration, 0);
+    function formatTime(seconds) {
+        const mins = Math.floor(seconds / 60);
+        const secs = seconds % 60;
+        return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    }
 
-      const STORAGE_KEY = 'minimal_workout_timer_prefs_v1';
-      let prefs = {
-        voiceMode: 'all',
-        countDir: 'up',
-        chime: true
-      };
-
-      try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (parsed && typeof parsed === 'object') {
-            if (['all', 'milestones', 'muted'].includes(parsed.voiceMode)) prefs.voiceMode = parsed.voiceMode;
-            if (['up', 'down'].includes(parsed.countDir)) prefs.countDir = parsed.countDir;
-            if (typeof parsed.chime === 'boolean') prefs.chime = parsed.chime;
-          }
+    function updateDisplay() {
+        timerDisplay.textContent = formatTime(timeLeft);
+        if (isRunning && timeLeft <= 5 && timeLeft > 0) {
+            speak(timeLeft.toString());
         }
-      } catch (e) {}
+    }
 
-      function savePrefs() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
-        } catch (e) {}
-      }
-
-      let status = 'idle';
-      let stepIndex = 0;
-      let stepElapsedMs = 0;
-      let lastTickTime = 0;
-      let lastSpokenSecond = -1;
-      let intervalId = null;
-      let wakeLock = null;
-      let audioCtx = null;
-
-      const bodyEl = document.body;
-      const wakeBadge = document.getElementById('wakeBadge');
-      const setDisplay = document.getElementById('setDisplay');
-      const repDisplay = document.getElementById('repDisplay');
-      const totalRemainingEl = document.getElementById('totalRemaining');
-      const overallFill = document.getElementById('overallFill');
-      const phasePill = document.getElementById('phasePill');
-      const ringProgress = document.getElementById('ringProgress');
-      const mainSecondsEl = document.getElementById('mainSeconds');
-      const subTargetEl = document.getElementById('subTarget');
-      const nextCueEl = document.getElementById('nextCue');
-
-      const startPauseBtn = document.getElementById('startPauseBtn');
-      const skipBtn = document.getElementById('skipBtn');
-      const resetBtn = document.getElementById('resetBtn');
-      const voiceModeBtn = document.getElementById('voiceModeBtn');
-      const voiceModeVal = document.getElementById('voiceModeVal');
-      const countDirBtn = document.getElementById('countDirBtn');
-      const countDirVal = document.getElementById('countDirVal');
-      const chimeBtn = document.getElementById('chimeBtn');
-      const chimeVal = document.getElementById('chimeVal');
-
-      const RING_CIRCUMFERENCE = 2 * Math.PI * 96;
-      ringProgress.style.strokeDasharray = String(RING_CIRCUMFERENCE);
-
-      function ensureAudioUnlocked() {
-        if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
-          const Ctx = window.AudioContext || window.webkitAudioContext;
-          audioCtx = new Ctx();
-        }
-        if (audioCtx && audioCtx.state === 'suspended') {
-          audioCtx.resume().catch(() => {});
-        }
-      }
-
-      function playBeep(freq, durationMs, gainVal) {
-        if (!prefs.chime || !audioCtx) return;
-        try {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = 'sine';
-          osc.frequency.value = freq;
-          gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + durationMs / 1000);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start();
-          osc.stop(audioCtx.currentTime + durationMs / 1000);
-        } catch (e) {}
-      }
-
-      function speak(text, rate) {
-        if (prefs.voiceMode === 'muted') return;
-        if (!('speechSynthesis' in window)) return;
-        try {
-          window.speechSynthesis.cancel();
-          const utter = new SpeechSynthesisUtterance(text);
-          utter.rate = rate || 1.15;
-          utter.pitch = 1.0;
-          utter.volume = 1.0;
-          window.speechSynthesis.speak(utter);
-        } catch (e) {}
-      }
-
-      async function requestWakeLock() {
-        if (!('wakeLock' in navigator)) return;
-        try {
-          wakeLock = await navigator.wakeLock.request('screen');
-          wakeBadge.textContent = 'Screen: Awake';
-          wakeBadge.classList.add('active');
-          wakeLock.addEventListener('release', () => {
-            wakeBadge.textContent = 'Screen: Auto';
-            wakeBadge.classList.remove('active');
-          });
-        } catch (e) {
-          wakeBadge.textContent = 'Screen: Auto';
-          wakeBadge.classList.remove('active');
-        }
-      }
-
-      function releaseWakeLock() {
-        if (wakeLock) {
-          try { wakeLock.release(); } catch (e) {}
-          wakeLock = null;
-        }
-        wakeBadge.textContent = 'Screen: Auto';
-        wakeBadge.classList.remove('active');
-      }
-
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && status === 'running') {
-          requestWakeLock();
-        }
-      });
-
-      function formatMMSS(sec) {
-        const clamped = Math.max(0, Math.ceil(sec));
-        const m = Math.floor(clamped / 60);
-        const s = clamped % 60;
-        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-      }
-
-      function getCompletedBeforeStepSec(idx) {
-        let sum = 0;
-        for (let i = 0; i < idx && i < SCHEDULE.length; i++) {
-          sum += SCHEDULE[i].duration;
-        }
-        return sum;
-      }
-
-      function renderPrefs() {
-        const voiceLabels = { all: 'Every Sec', milestones: 'Milestones', muted: 'Muted' };
-        voiceModeVal.textContent = voiceLabels[prefs.voiceMode];
-        voiceModeBtn.classList.toggle('active', prefs.voiceMode !== 'muted');
-
-        countDirVal.textContent = prefs.countDir === 'up' ? '1 → 45' : '45 → 1';
-        countDirBtn.classList.add('active');
-
-        chimeVal.textContent = prefs.chime ? 'On' : 'Off';
-        chimeBtn.classList.toggle('active', prefs.chime);
-      }
-
-      function render() {
-        if (status === 'done') {
-          bodyEl.setAttribute('data-phase', 'done');
-          phasePill.textContent = 'Workout Complete';
-          setDisplay.textContent = `${SETS} / ${SETS}`;
-          repDisplay.textContent = `${REPS} / ${REPS}`;
-          totalRemainingEl.textContent = '00:00';
-          overallFill.style.width = '100%';
-          mainSecondsEl.textContent = '20:00';
-          subTargetEl.textContent = 'All 4 sets finished';
-          nextCueEl.textContent = 'Great job! Tap Reset to go again.';
-          ringProgress.style.strokeDashoffset = '0';
-          startPauseBtn.textContent = 'Completed';
-          startPauseBtn.disabled = true;
-          skipBtn.disabled = true;
-          resetBtn.disabled = false;
-          return;
-        }
-
-        startPauseBtn.disabled = false;
-        const step = SCHEDULE[stepIndex];
-        const phaseAttr = status === 'idle' ? 'idle' : step.type;
-        bodyEl.setAttribute('data-phase', phaseAttr);
-
-        setDisplay.textContent = `${step.set} / ${SETS}`;
-        repDisplay.textContent = `${step.rep} / ${REPS}`;
-
-        const elapsedSecFloat = Math.min(step.duration, stepElapsedMs / 1000);
-        const totalElapsedSec = getCompletedBeforeStepSec(stepIndex) + elapsedSecFloat;
-        const remainingTotalSec = Math.max(0, TOTAL_WORKOUT_SEC - totalElapsedSec);
-
-        totalRemainingEl.textContent = formatMMSS(remainingTotalSec);
-        overallFill.style.width = `${Math.min(100, (totalElapsedSec / TOTAL_WORKOUT_SEC) * 100)}%`;
-
-        const wholeElapsed = Math.floor(elapsedSecFloat);
-        let displayNum;
-        if (status === 'idle') {
-          displayNum = prefs.countDir === 'up' ? 1 : step.duration;
-          phasePill.textContent = 'Ready to Start';
+    function startNextStep() {
+        currentStep++;
+        if (currentStep < exercises.length * 4) { // 4 rounds
+            const exerciseIndex = currentStep % exercises.length;
+            const currentExercise = exercises[exerciseIndex];
+            timeLeft = currentExercise.duration;
+            exerciseDisplay.textContent = currentExercise.name;
+            motivationDisplay.textContent = currentExercise.motivation;
+            speak(`Next up, ${currentExercise.name}. ${currentExercise.motivation}`);
+            updateDisplay();
         } else {
-          phasePill.textContent = status === 'paused' ? `${step.label} • Paused` : step.label;
-          if (prefs.countDir === 'up') {
-            displayNum = Math.min(step.duration, wholeElapsed + 1);
-          } else {
-            displayNum = Math.max(1, step.duration - wholeElapsed);
-          }
+            clearInterval(timerInterval);
+            isRunning = false;
+            exerciseDisplay.textContent = "Workout Complete!";
+            motivationDisplay.textContent = "Phenomenal job!";
+            timerDisplay.textContent = "00:00";
+            speak("Workout complete! Phenomenal job today.");
+            startBtn.textContent = "Start Workout";
+            startBtn.disabled = false;
         }
+    }
 
-        mainSecondsEl.textContent = String(displayNum);
-        subTargetEl.textContent = prefs.countDir === 'up'
-          ? `of ${step.duration}s • Count Up`
-          : `of ${step.duration}s • Count Down`;
+    startBtn.addEventListener('click', () => {
+        if (!isRunning) {
+            isRunning = true;
+            startBtn.textContent = "Pause";
+            const currentExercise = exercises[currentStep % exercises.length];
+            exerciseDisplay.textContent = currentExercise.name;
+            motivationDisplay.textContent = currentExercise.motivation;
+            speak(`Starting ${currentExercise.name}. ${currentExercise.motivation}`);
+            
+            timerInterval = setInterval(() => {
+                if (timeLeft > 0) {
+                    timeLeft--;
+                    updateDisplay();
+                } else {
+                    startNextStep();
+                }
+            }, 1000);
+        } else {
+            clearInterval(timerInterval);
+            isRunning = false;
+            startBtn.textContent = "Resume Workout";
+            speak("Timer paused.");
+        }
+    });
 
-        const progressRatio = status === 'idle' ? 0 : Math.min(1, elapsedSecFloat / step.duration);
-        ringProgress.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - progressRatio));
+    resetBtn.addEventListener('click', () => {
+        clearInterval(timerInterval);
+        isRunning = false;
+        currentStep = 0;
+        exerciseDisplay.textContent = "Ready to Start";
+        motivationDisplay.textContent = "";
+        timerDisplay.textContent = "20:00";
+        startBtn.textContent = "Start Workout";
+        startBtn.disabled = false;
+        speak("Workout reset.");
+    });
 
-        const nextStep = SCHEDULE[stepIndex + 1];
-        if (status === 'idle') {
-          nextCueEl.textContent = '4 sets × 4 reps (4
+    if ('speechSynthesis' in window) {
+        window.speechSynthesis.onvoiceschanged = () => {
+            window.speechSynthesis.getVoices();
+        };
+    }
+</script>
+
+</body>
+</html>
+
